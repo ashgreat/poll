@@ -1,0 +1,131 @@
+.calendar {
+  width: 100%;
+  max-width: 364px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+
+.title {
+  flex: 1;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--coral);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease;
+}
+
+.nav:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weekdays {
+  margin-bottom: 4px;
+}
+
+.weekdays span {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.blank {
+  aspect-ratio: 1;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-height: 40px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-key);
+  background: transparent;
+  font-size: 1.0625rem;
+  cursor: pointer;
+  /* Days are tapped in quick succession: colour changes only, no movement. */
+  transition: background-color 120ms ease;
+}
+
+.cell[data-today='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cell[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--red);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.cell:disabled {
+  color: var(--ink-soft);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav:hover:not(:disabled) {
+    background: var(--butter);
+  }
+
+  .cell:hover:not(:disabled, [aria-pressed='true']) {
+    background: var(--sky);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav:active:not(:disabled) {
+    transform: none;
+  }
+}

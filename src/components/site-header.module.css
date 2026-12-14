@@ -1,0 +1,93 @@
+.header {
+  position: relative;
+  z-index: 2;
+  background: var(--butter);
+  border-bottom: 1px solid var(--cyan);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--header-h);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.brand svg {
+  flex-shrink: 0;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.5rem;
+  min-height: 44px;
+  padding-inline: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .account:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 420px) {
+  .wordmark {
+    font-size: 1.3125rem;
+  }
+
+  .account {
+    min-width: 4.5rem;
+  }
+
+  .cta {
+    padding-inline: 14px;
+  }
+}
+
+/* The narrowest phones: shorten the button's words rather than let the row spill. */
+@media (max-width: 374px) {
+  .inner {
+    gap: 8px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .account {
+    min-width: 0;
+  }
+
+  .ctaRest {
+    display: none;
+  }
+}

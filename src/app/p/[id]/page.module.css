@@ -1,0 +1,53 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.head :global(.skeleton) {
+  display: block;
+  background: rgba(77, 31, 31, 0.1);
+}
+
+.title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.location {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.location svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.description {
+  max-width: 68ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 5vw, 40px);
+}
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--sky);
+}
+
+.organizer {
+  text-align: center;
+}

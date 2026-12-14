@@ -1,0 +1,13 @@
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prose p {
+  max-width: 68ch;
+}
+
+.prose h2:not(:first-child) {
+  margin-top: 20px;
+}

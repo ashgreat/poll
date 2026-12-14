@@ -1,0 +1,338 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 0 0 1px var(--rule-soft);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.sectionHead h2:focus {
+  outline: none;
+}
+
+.count {
+  min-width: 11ch;
+  text-align: right;
+}
+
+.sectionHead + :global(.field-note) {
+  margin-top: -12px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 32px;
+}
+
+.note {
+  min-height: 52px !important;
+}
+
+/* --- When ------------------------------------------------------------ */
+
+.when {
+  display: grid;
+  grid-template-columns: minmax(0, 364px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px clamp(24px, 5vw, 56px);
+}
+
+.calendarColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  padding: 24px;
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-card);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.dayList {
+  display: flex;
+  flex-direction: column;
+}
+
+.day {
+  padding-block: 14px;
+  border-top: 1px solid var(--cyan);
+}
+
+.day:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.dayHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.dayDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 60px;
+  padding: 6px 0 7px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-key);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 0 var(--coral);
+  line-height: 1.1;
+}
+
+.dayDate span {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dayDate b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+}
+
+.rowInputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.time {
+  flex: 0 1 8.25rem;
+  min-width: 0;
+  min-height: 44px;
+  padding-block: 6px;
+}
+
+.to {
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+
+.rowNote {
+  margin: 2px 0 4px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.rowNote[data-error='true'] {
+  color: var(--red);
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.iconButton:active {
+  transform: scale(0.95);
+}
+
+.dayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 2px;
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.textButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.textButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover {
+    background: var(--rule-soft);
+    color: var(--red);
+  }
+
+  .textButton:hover:not(:disabled) {
+    color: var(--red);
+  }
+}
+
+/* --- Submit ---------------------------------------------------------- */
+
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 4px;
+}
+
+.formError {
+  flex: 1 1 240px;
+  min-height: 1.5rem;
+  color: var(--red);
+}
+
+.submitActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+}
+
+@media (max-width: 820px) {
+  .when {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarColumn {
+    align-items: center;
+  }
+
+  .calendarColumn :global(.field) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submitActions {
+    width: 100%;
+    flex-direction: column-reverse;
+  }
+
+  .submitActions :global(.btn) {
+    width: 100%;
+  }
+
+  /* The date becomes a strip above its times, so the time fields get the full width. */
+  .dayHead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .dayDate {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    padding: 5px 12px 6px;
+  }
+
+  .dayDate span {
+    font-size: 0.8125rem;
+  }
+
+  .dayDate b {
+    font-size: 1.25rem;
+  }
+
+  .rowInputs {
+    gap: 8px;
+  }
+
+  .time {
+    flex: 1 1 0;
+    padding-inline: 2px;
+  }
+
+  /* On a phone a tap anywhere opens the time wheel; the little clock only costs room. */
+  .time::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconButton:active,
+  .textButton:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -1,0 +1,537 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, 6vw, 64px);
+}
+
+/* --- Closed ---------------------------------------------------------- */
+
+.closed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: var(--radius-card);
+  background: var(--butter);
+}
+
+.final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.finalTime {
+  color: var(--red);
+}
+
+/* --- Voting ---------------------------------------------------------- */
+
+.vote {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.voteHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.zone > svg {
+  flex: none;
+}
+
+.zoneLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The select reads as a quiet "change" control rather than a form field. */
+.zoneSelect {
+  width: auto;
+  max-width: min(100%, 260px);
+  min-height: 44px;
+  margin-left: auto;
+  padding-block: 6px;
+  font-size: 1rem;
+}
+
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule-soft);
+}
+
+.dayLegend {
+  min-width: 0;
+}
+
+.dayKey {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-key);
+  background: var(--butter);
+  box-shadow: 3px 3px 0 var(--coral);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.dayKey b {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.slots {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  /* Ticking a time happens many times in a row: colour only, no movement. */
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.slot[data-checked='true'] {
+  border-color: var(--ink);
+  background: var(--sky);
+}
+
+.slot:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slot:hover {
+    border-color: var(--ink);
+  }
+}
+
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--white);
+  color: transparent;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.slot[data-checked='true'] .box {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.slotTime {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.slotCount {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 3.25em;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.slotCount[data-best='true'] {
+  background: var(--butter);
+  color: var(--ink);
+}
+
+.who {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 32px;
+  max-width: 720px;
+}
+
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.submit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Always takes up its line, so an error appearing does not push the button. */
+.formError {
+  min-height: 1.5em;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.submitActions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: 12px;
+}
+
+/* --- Results --------------------------------------------------------- */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.resultsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.answerCount {
+  min-width: 9ch;
+  text-align: right;
+}
+
+.empty {
+  padding: 32px 24px;
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-card);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.tableWrap {
+  /* Positioned, so the visually hidden "Yes"/"No" texts inside scroll with the table instead of widening the page. */
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--rule-soft);
+}
+
+.tableWrap:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+}
+
+.nameCol {
+  width: 200px;
+}
+
+.slotCol {
+  width: 76px;
+}
+
+.table th,
+.table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.corner,
+.nameCell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--white);
+  /* A hairline that stays put while the times scroll underneath. */
+  box-shadow: 1px 0 0 var(--rule);
+}
+
+.dayHead {
+  padding-top: 12px !important;
+  border-bottom: 0 !important;
+  border-left: 1px solid var(--rule-soft);
+  text-align: left !important;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Keeps the day in view while its times scroll sideways. */
+.dayHeadInner {
+  position: sticky;
+  left: 212px;
+  display: inline-block;
+  padding-inline: 6px;
+}
+
+.timeHead {
+  position: relative;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.timeHead > span {
+  display: block;
+}
+
+.until {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  color: var(--red);
+}
+
+.table [data-best='true'] {
+  background: var(--butter-soft);
+}
+
+.table [data-final='true'] {
+  background: var(--butter);
+}
+
+.totals > * {
+  font-weight: 600;
+}
+
+.table .nameCell {
+  width: 200px;
+  max-width: 200px;
+  padding-inline: 16px 8px;
+  text-align: left;
+  font-weight: 500;
+}
+
+.table tr[data-mine='true'] .nameCell {
+  font-weight: 600;
+}
+
+.nameInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+/* The visible button is small; the tappable area is 44px. */
+.remove::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .remove:hover {
+    background: var(--rule-soft);
+    color: var(--red);
+  }
+}
+
+.tick {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.tick[data-yes='true'] {
+  background: var(--red);
+  color: var(--white);
+}
+
+.tick[data-yes='false']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rule);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--butter);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+@media (max-width: 640px) {
+  .day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .dayKey {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 0.8125rem;
+  }
+
+  .dayKey b {
+    font-size: 1.25rem;
+  }
+
+  .slots {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .zoneSelect {
+    margin-left: 0;
+  }
+
+  .submitActions :global(.btn) {
+    flex: 1 1 100%;
+  }
+
+  .nameCol,
+  .table .nameCell {
+    width: 124px;
+    max-width: 124px;
+  }
+
+  .table .nameCell {
+    padding-inline: 12px 6px;
+  }
+
+  .slotCol {
+    width: 68px;
+  }
+
+  .dayHeadInner {
+    left: 130px;
+  }
+}

@@ -1,0 +1,21 @@
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dev {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--rule);
+}
+
+/* Holds its line whether or not there is a message, so nothing jumps. */
+.error {
+  min-height: 1.5em;
+  color: var(--red);
+  font-weight: 600;
+}
