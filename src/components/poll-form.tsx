@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { createPollAction, updatePollAction } from '@/lib/actions'
+import { attempt } from '@/lib/attempt'
 import { useBrowserTimeZone, useToday } from '@/lib/client-values'
 import { LIMITS } from '@/lib/limits'
 import {
@@ -62,9 +63,15 @@ function rowToInstants(day: DateKey, row: TimeRow, timeZone: string) {
   }
 }
 
-function rowProblem(row: TimeRow): string | null {
+function rowProblem(day: DateKey, row: TimeRow, timeZone: string): string | null {
   if (!isClock(row.start) || !isClock(row.end)) return 'Enter a start and an end time.'
   if (row.start === row.end) return 'The end needs to be later than the start.'
+  // Measured as real time, so a day on which the clocks change is judged correctly.
+  const { startsAt, endsAt } = rowToInstants(day, row, timeZone)
+  const minutes = (Date.parse(endsAt) - Date.parse(startsAt)) / 60000
+  if (minutes <= 0) return 'That time does not exist on this day because the clocks change.'
+  if (minutes < LIMITS.slotMinMinutes) return `A time needs to be at least ${LIMITS.slotMinMinutes} minutes long.`
+  if (minutes > LIMITS.slotMaxMinutes) return 'A single time can be at most 24 hours long.'
   return null
 }
 
@@ -102,6 +109,7 @@ export function PollForm(props: Props) {
 function PollFormFields(props: Props & { onSubmitted: () => void }) {
   const router = useRouter()
   const uid = useId()
+  const form = useRef<HTMLFormElement>(null)
   const editing = props.mode === 'edit'
   const initial = editing ? props.initial : null
   const viewer = editing ? null : props.viewer
@@ -188,6 +196,13 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
     const rows = days[key].filter((row) => row.id !== id)
     if (rows.length === 0) toggleDay(key)
     else updateRows(key, rows)
+    // The button that was pressed is gone; hand focus to the nearest thing that is still there.
+    requestAnimationFrame(() => {
+      const next =
+        form.current?.querySelector<HTMLElement>(`[data-add-time="${key}"]`) ??
+        document.getElementById(`${uid}-when-heading`)
+      next?.focus()
+    })
   }
 
   function copyToAllDays(from: DateKey) {
@@ -214,7 +229,7 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
     if (!editing && !ownerEmail.trim()) local.ownerEmail = 'Add your email address.'
     if (slotCount === 0) local.slots = 'Pick at least one day on the calendar.'
 
-    const rowsValid = dayKeys.every((key) => days[key].every((row) => rowProblem(row) === null))
+    const rowsValid = dayKeys.every((key) => days[key].every((row) => rowProblem(key, row, timeZone) === null))
     if (!rowsValid) local.slots = 'Some times need fixing below.'
 
     const slots = rowsValid ? dayKeys.flatMap((key) => days[key].map((row) => rowToInstants(key, row, timeZone))) : []
@@ -232,9 +247,9 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
 
     const base = { title, description, location, timezone: timeZone, ownerName, slots }
     startTransition(async () => {
-      const result = editing
-        ? await updatePollAction(props.pollId, base)
-        : await createPollAction({ ...base, ownerEmail, website })
+      const result = await attempt<{ id?: string }>(() =>
+        editing ? updatePollAction(props.pollId, base) : createPollAction({ ...base, ownerEmail, website }),
+      )
 
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {})
@@ -242,12 +257,14 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
         if (result.fieldErrors) focusFirstError(result.fieldErrors)
         return
       }
-      props.onSubmitted()
       if (editing) {
         toast.success('Poll updated')
         router.push(`/p/${props.pollId}`)
-      } else if ('id' in result) {
-        router.push(`/p/${result.id}?created=1`)
+      } else if (result.id) {
+        // A sent form should be blank the next time it is opened. An edited one
+        // keeps what was just saved, which is what Back should show.
+        props.onSubmitted()
+        router.push(`/p/${result.id}`)
       }
     })
   }
@@ -266,7 +283,7 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
   const emailLocked = !editing && Boolean(viewer?.email)
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <form ref={form} className={styles.form} onSubmit={submit} noValidate>
       <section className={`card ${styles.section}`} aria-labelledby={`${uid}-what-heading`}>
         <h2 id={`${uid}-what-heading`} className="display display-md display-ink">
           What is it for?
@@ -399,7 +416,7 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
                         </div>
                         <div className={styles.rows} role="group" aria-label={label}>
                           {days[key].map((row, rowIndex) => {
-                            const problem = showRowErrors ? rowProblem(row) : null
+                            const problem = showRowErrors ? rowProblem(key, row, timeZone) : null
                             const overnight =
                               isClock(row.start) && isClock(row.end) && clockToMinutes(row.end) < clockToMinutes(row.start)
                             return (
@@ -457,6 +474,7 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
                             <button
                               type="button"
                               className={styles.textButton}
+                              data-add-time={key}
                               onClick={() => addRow(key)}
                               disabled={atLimit}
                             >

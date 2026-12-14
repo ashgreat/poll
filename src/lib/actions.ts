@@ -14,7 +14,6 @@ import {
   findParticipantByKey,
   formatResponseKey,
   getPoll,
-  listParticipantEmails,
   parseResponseKey,
   PollError,
   saveResponse,
@@ -40,7 +39,7 @@ import {
 // that called it can show the problem next to the field it belongs to.
 export type ActionResult<T = object> =
   | ({ ok: true } & T)
-  | { ok: false; message: string; fieldErrors?: FieldErrors }
+  | { ok: false; message: string; fieldErrors?: FieldErrors; unreachable?: true }
 
 const TOO_FAST = 'That was a lot in a short time. Please wait a few minutes and try again.'
 const NOT_ALLOWED = 'Sign in as the organizer of this poll to change it.'
@@ -48,6 +47,10 @@ const GONE = 'This poll no longer exists.'
 
 function responseCookieName(pollId: string): string {
   return `r_${pollId}`
+}
+
+function creatorCookieName(pollId: string): string {
+  return `c_${pollId}`
 }
 
 function failure(error: unknown): { ok: false; message: string } {
@@ -102,6 +105,17 @@ export async function createPollAction(input: unknown): Promise<ActionResult<{ i
       slots: data.slots,
     })
 
+    // Remembers that this browser made the poll, so the page can offer the
+    // link to share without putting anything in the address.
+    const cookieStore = await cookies()
+    cookieStore.set(creatorCookieName(id), '1', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: `/p/${id}`,
+      maxAge: 60 * 60 * 24 * 30,
+    })
+
     if (await mayEmail(ownerEmail, fingerprint)) {
       after(() =>
         sendEmail({
@@ -141,6 +155,8 @@ export async function updatePollAction(pollId: string, input: unknown): Promise<
     const poll = await ownedPoll(pollId)
     if ('ok' in poll) return poll
     await updatePoll(pollId, parsed.data)
+    // The edit page stays in memory after leaving it; give it the saved poll.
+    refresh()
     return { ok: true }
   } catch (error) {
     return failure(error)
@@ -156,25 +172,6 @@ export async function closePollAction(pollId: string, finalSlotId: string | null
     }
 
     await setPollStatus(pollId, 'closed', finalSlotId)
-
-    const finalSlot = poll.slots.find((slot) => slot.id === finalSlotId)
-    const alreadyAnnounced = poll.status === 'closed' && poll.finalSlotId === finalSlotId
-    if (finalSlot && !alreadyAnnounced && emailEnabled()) {
-      // Tell the people who left an address which time was chosen.
-      const recipients = await listParticipantEmails(pollId)
-      const when = `${describeSlot(finalSlot, poll.timezone)} (${timeZoneLabel(poll.timezone, finalSlot.startsAt)})`
-      after(async () => {
-        for (const recipient of recipients.slice(0, 100)) {
-          await sendEmail({
-            to: recipient.email,
-            subject: `Time chosen: ${poll.title}`,
-            heading: 'A time has been chosen',
-            lines: [`${poll.ownerName} picked a time for "${poll.title}":`, when],
-            action: { label: 'View the poll', url: pollUrl(pollId) },
-          })
-        }
-      })
-    }
 
     refresh()
     return { ok: true }
@@ -236,6 +233,7 @@ export async function submitVoteAction(pollId: string, input: unknown): Promise<
 
     const data = parsed.data
     // Without a mail service configured an address would be stored for nothing.
+    // An empty field on a later change keeps the address already on file.
     const email = emailEnabled() && data.email ? data.email : null
     const existingKey = parseResponseKey(cookieStore.get(responseCookieName(pollId))?.value)
 

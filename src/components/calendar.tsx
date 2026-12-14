@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useWeekStart } from '@/lib/client-values'
 import { parseDateKey, toDateKey, type DateKey } from '@/lib/time'
 import styles from './calendar.module.css'
@@ -49,6 +49,18 @@ function shift(month: Month, by: number): Month {
 export function Calendar({ month, onMonthChange, selected, onToggle, today, allowPast, full }: Props) {
   const weekStart = useWeekStart()
   const grid = useRef<HTMLDivElement>(null)
+  // Set when the keyboard changes the month, so focus can follow into the new one.
+  const wantDay = useRef<number | null>(null)
+
+  useEffect(() => {
+    const day = wantDay.current
+    if (day === null) return
+    wantDay.current = null
+    const buttons = [...(grid.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
+    // The same day of the month if it exists and can be picked, else the nearest one before it.
+    const target = buttons.filter((button) => Number(button.dataset.day) <= day).pop() ?? buttons[0]
+    target?.focus()
+  }, [month])
 
   // Six rows are always drawn so the calendar keeps one height in every month,
   // including before the browser has reported today's date.
@@ -99,10 +111,12 @@ export function Calendar({ month, onMonthChange, selected, onToggle, today, allo
     else if (event.key === 'End') target = daysInMonth
     else if (event.key === 'PageUp' && canGoBack) {
       event.preventDefault()
+      wantDay.current = day
       onMonthChange(shift(month!, -1))
       return
     } else if (event.key === 'PageDown' && canGoForward) {
       event.preventDefault()
+      wantDay.current = day
       onMonthChange(shift(month!, 1))
       return
     }

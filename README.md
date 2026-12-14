@@ -76,6 +76,17 @@ If you use your own domain, also set `NEXT_PUBLIC_SITE_URL` (for example
 and sign-in callbacks. Without it the site uses the project's production
 domain as Vercel reports it.
 
+The production site answers on that one address: any other name it is
+reachable under (the `vercel.app` address once you have a custom domain, for
+instance) redirects to it, because sign-in only works there. Double-check the
+value, since a wrong address would send every visitor to it.
+
+**Preview deployments** do not run migrations, because a preview normally
+shares the production database and a branch's schema change should not reach
+it before the branch is merged. If your previews have their own database
+(Neon branching), set `MIGRATE_ON_PREVIEW=1` for the Preview environment.
+Sign-in with Google or Apple does not work on preview addresses.
+
 ### Google sign-in
 
 1. In the [Google Cloud console](https://console.cloud.google.com/) create a
@@ -120,9 +131,9 @@ address and sends nothing.
    (Without a verified domain Resend only delivers to your own address.)
 2. Set `RESEND_API_KEY` and `EMAIL_FROM`, for example `Overlap <polls@example.com>`.
 
-Emails sent: the poll link to the organizer, a confirmation with a "change your
-answer" link to participants who gave an address, and the chosen time to those
-participants when the organizer closes the poll with one.
+Emails sent: the poll link to the organizer, and a confirmation with a "change
+your answer" link to participants who gave an address. Nothing else is ever
+sent to a participant.
 
 ## Environment variables
 
@@ -140,6 +151,7 @@ participants when the organizer closes the poll with one.
 | `NEXT_PUBLIC_CONTACT_EMAIL` | no | Shown on the privacy page |
 | `DEV_LOGIN` | no | `1` enables "sign in as any email" outside production |
 | `DISABLE_RATE_LIMITS` | no | `1` switches the spam limits off outside production (for tests) |
+| `MIGRATE_ON_PREVIEW` | no | `1` lets Vercel preview builds run migrations (only with a separate preview database) |
 
 ## Commands
 
@@ -148,7 +160,7 @@ participants when the organizer closes the poll with one.
 | `npm run dev` | Development server |
 | `npm run build` | Applies migrations (if a database is configured), then builds |
 | `npm run db:migrate` | Applies migrations only |
-| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript (generates Next's route types first) |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | Browser tests (Playwright) against the dev server and your local database |
 

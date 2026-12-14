@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useLayoutEffect, useState, useTransition } from 'react'
 import { devSignInAction } from '@/lib/actions'
+import { attempt } from '@/lib/attempt'
 import { authClient } from '@/lib/auth-client'
 import { AppleIcon, GoogleIcon } from './icons'
 import styles from './sign-in-options.module.css'
@@ -36,11 +37,13 @@ export function SignInOptions({ methods, next, failed }: Props) {
     if (busy) return
     setBusy(provider)
     setError('')
-    const result = await authClient.signIn.social({
-      provider,
-      callbackURL: next,
-      errorCallbackURL: `/signin?next=${encodeURIComponent(next)}`,
-    })
+    const result = await authClient.signIn
+      .social({
+        provider,
+        callbackURL: next,
+        errorCallbackURL: `/signin?next=${encodeURIComponent(next)}`,
+      })
+      .catch(() => ({ error: true }))
     // On success the browser is already on its way to the provider.
     if (result.error) {
       setBusy(null)
@@ -54,7 +57,7 @@ export function SignInOptions({ methods, next, failed }: Props) {
     setBusy('dev')
     setError('')
     startTransition(async () => {
-      const result = await devSignInAction(devEmail, next)
+      const result = await attempt(() => devSignInAction(devEmail, next))
       if (!result.ok) {
         setBusy(null)
         setError(result.message)

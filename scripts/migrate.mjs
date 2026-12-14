@@ -21,8 +21,18 @@ const url =
   process.env.DATABASE_URL ||
   process.env.POSTGRES_URL
 
+const optional = process.argv.includes('--if-configured')
+
+// A Vercel preview usually shares the production database. A branch's new
+// migration must not reach it before the branch is merged, so previews are
+// left alone unless they have a database of their own and say so.
+if (optional && process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production' && process.env.MIGRATE_ON_PREVIEW !== '1') {
+  console.warn('migrate: preview build, skipping migrations (set MIGRATE_ON_PREVIEW=1 to run them)')
+  process.exit(0)
+}
+
 if (!url) {
-  if (process.argv.includes('--if-configured')) {
+  if (optional) {
     console.warn('migrate: no DATABASE_URL set, skipping migrations')
     process.exit(0)
   }
@@ -34,8 +44,11 @@ const client = new pg.Client({ connectionString: url })
 await client.connect()
 
 try {
-  // One deploy at a time: concurrent builds wait here instead of racing.
-  await client.query('select pg_advisory_lock(727274)')
+  // Everything happens in one transaction, and the lock lasts exactly as long
+  // as it does. Concurrent builds wait here instead of racing, and it works
+  // through a connection pooler too, where a session-wide lock would not.
+  await client.query('begin')
+  await client.query('select pg_advisory_xact_lock(727274)')
   await client.query(`
     create table if not exists schema_migrations (
       name       text primary key,
@@ -47,19 +60,15 @@ try {
 
   for (const file of files) {
     if (applied.has(file)) continue
-    const sql = await readFile(path.join(dir, file), 'utf8')
-    await client.query('begin')
-    try {
-      await client.query(sql)
-      await client.query('insert into schema_migrations (name) values ($1)', [file])
-      await client.query('commit')
-      console.log(`migrate: applied ${file}`)
-    } catch (error) {
-      await client.query('rollback')
-      throw error
-    }
+    await client.query(await readFile(path.join(dir, file), 'utf8'))
+    await client.query('insert into schema_migrations (name) values ($1)', [file])
+    console.log(`migrate: applied ${file}`)
   }
+  await client.query('commit')
   console.log('migrate: database is up to date')
+} catch (error) {
+  await client.query('rollback').catch(() => {})
+  throw error
 } finally {
   await client.end()
 }

@@ -519,8 +519,19 @@
 
   .nameCol,
   .table .nameCell {
-    width: 124px;
-    max-width: 124px;
+    width: 132px;
+    max-width: 132px;
+  }
+
+  /* There is no hover on a phone to reveal a cut-off name, so let it wrap instead. */
+  .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
   }
 
   .table .nameCell {
@@ -532,6 +543,6 @@
   }
 
   .dayHeadInner {
-    left: 130px;
+    left: 138px;
   }
 }

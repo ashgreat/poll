@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useId, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { closePollAction, deletePollAction, reopenPollAction } from '@/lib/actions'
+import { attempt } from '@/lib/attempt'
 import type { Poll } from '@/lib/polls'
 import { dateKeyOf, dayParts, formatRange } from '@/lib/time'
 import { Dialog } from './dialog'
@@ -32,6 +33,17 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
   const open = poll.status === 'open'
   const best = Math.max(0, ...tallies.values())
 
+  // Closing and reopening swap the button that was just used for another one.
+  // Keyboard focus follows to whichever took its place.
+  const statusButton = useRef<HTMLButtonElement>(null)
+  const followFocus = useRef(false)
+  useEffect(() => {
+    if (!followFocus.current) return
+    followFocus.current = false
+    const active = document.activeElement
+    if (!active || active === document.body) statusButton.current?.focus()
+  }, [poll.status])
+
   function openCloseDialog() {
     // Start on the time most people can make, if anyone has answered.
     const favourite = best > 0 ? poll.slots.find((slot) => tallies.get(slot.id) === best) : undefined
@@ -43,11 +55,12 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
   function close() {
     if (pending) return
     startTransition(async () => {
-      const result = await closePollAction(poll.id, choice === NO_TIME ? null : choice)
+      const result = await attempt(() => closePollAction(poll.id, choice === NO_TIME ? null : choice))
       if (!result.ok) {
         toast.error(result.message)
         return
       }
+      followFocus.current = true
       setDialog(null)
       toast.success(choice === NO_TIME ? 'Poll closed' : 'Poll closed with a chosen time')
     })
@@ -56,22 +69,28 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
   function reopen() {
     if (pending) return
     startTransition(async () => {
-      const result = await reopenPollAction(poll.id)
-      if (!result.ok) toast.error(result.message)
-      else toast.success('Poll reopened')
+      const result = await attempt(() => reopenPollAction(poll.id))
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      followFocus.current = true
+      toast.success('Poll reopened')
     })
   }
 
   function remove() {
     if (pending) return
     startTransition(async () => {
-      const result = await deletePollAction(poll.id)
+      const result = await attempt(() => deletePollAction(poll.id))
       if (!result.ok) {
         toast.error(result.message)
         return
       }
+      setDialog(null)
       toast('Poll deleted')
-      router.push('/polls')
+      // Replace, so Back does not lead to a poll that no longer exists.
+      router.replace('/polls')
     })
   }
 
@@ -86,7 +105,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
           <PencilIcon size={18} /> Edit
         </Link>
         {open ? (
-          <button type="button" className="btn btn-sm btn-sky" onClick={openCloseDialog}>
+          <button ref={statusButton} type="button" className="btn btn-sm btn-sky" onClick={openCloseDialog}>
             Close poll
           </button>
         ) : (
@@ -94,7 +113,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
             <button type="button" className="btn btn-sm" onClick={openCloseDialog}>
               Change chosen time
             </button>
-            <button type="button" className="btn btn-sm btn-sky" onClick={reopen} aria-disabled={pending}>
+            <button ref={statusButton} type="button" className="btn btn-sm btn-sky" onClick={reopen} aria-disabled={pending}>
               Reopen
             </button>
           </>
@@ -106,6 +125,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
 
       <Dialog
         open={dialog === 'close'}
+        finalFocus={statusButton}
         onOpenChange={(next) => !next && !pending && setDialog(null)}
         title={closing ? 'Close this poll?' : 'Change the chosen time'}
         description={

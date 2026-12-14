@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { removeMyResponseAction, removeParticipantAction, submitVoteAction } from '@/lib/actions'
+import { attempt } from '@/lib/attempt'
 import { useBrowserTimeZone } from '@/lib/client-values'
 import { LIMITS } from '@/lib/limits'
 import type { Poll } from '@/lib/polls'
@@ -18,7 +19,7 @@ import { TimeZoneSelect } from './time-zone-select'
 type Props = {
   poll: Poll
   /** The answer this browser gave earlier, if any. */
-  me: { id: string; name: string; email: string | null } | null
+  me: { id: string; name: string; hasEmail: boolean } | null
   isOwner: boolean
   /** The zone the server rendered with: the visitor's last known zone, else the poll's. */
   initialTimeZone: string
@@ -50,17 +51,28 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
   const myRow = me ? poll.participants.find((p) => p.id === me.id) : undefined
   const [picked, setPicked] = useState<Set<string>>(() => new Set(myRow?.slotIds ?? []))
   const [name, setName] = useState(me?.name ?? '')
-  const [email, setEmail] = useState(me?.email ?? '')
+  // A stored address is never sent back to the browser, so this always starts empty.
+  const [email, setEmail] = useState('')
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState('')
   const [pending, startTransition] = useTransition()
   const [removing, startRemoving] = useTransition()
   const [toRemove, setToRemove] = useState<{ id: string; name: string } | null>(null)
+  const [confirmingMine, setConfirmingMine] = useState(false)
 
   // If the organizer removes a time, forget any pick that pointed at it.
   const slotIds = useMemo(() => new Set(poll.slots.map((slot) => slot.id)), [poll.slots])
   const validPicked = useMemo(() => [...picked].filter((id) => slotIds.has(id)), [picked, slotIds])
+
+  // Whether what is on screen differs from what is saved.
+  const savedPicks = (myRow?.slotIds ?? []).filter((id) => slotIds.has(id))
+  const unsaved =
+    me !== null &&
+    (name.trim() !== me.name ||
+      email.trim() !== '' ||
+      validPicked.length !== savedPicks.length ||
+      savedPicks.some((id) => !picked.has(id)))
 
   // --- Tallies -------------------------------------------------------------
   // Only saved answers are counted, so nothing on the page looks saved before it is.
@@ -111,28 +123,30 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
     setErrors({})
     setFormError('')
     startTransition(async () => {
-      const result = await submitVoteAction(poll.id, {
-        name,
-        email: emailEnabled ? email : '',
-        slotIds: validPicked,
-        timezone: timeZone,
-        website,
-      })
+      const sentEmail = emailEnabled ? email.trim() : ''
+      const result = await attempt(() =>
+        submitVoteAction(poll.id, { name, email: sentEmail, slotIds: validPicked, timezone: timeZone, website }),
+      )
       if (!result.ok) {
-        setErrors(result.fieldErrors ?? {})
-        setFormError(result.fieldErrors ? '' : result.message)
-        if (!result.fieldErrors) router.refresh()
+        const fields = result.fieldErrors ?? {}
+        setErrors(fields)
+        // A problem with no field of its own on this form still has to be said somewhere.
+        setFormError(fields.name || fields.email ? '' : result.message)
+        // The poll itself may have changed (closed, a time removed): show its current state.
+        if (!result.fieldErrors && !result.unreachable) router.refresh()
         return
       }
+      setEmail('')
       toast.success(result.created ? 'Your answer is saved' : 'Your answer is updated', {
-        description: emailEnabled && email.trim() ? 'A confirmation is on its way to your inbox.' : undefined,
+        description: sentEmail ? 'A confirmation is on its way to your inbox.' : undefined,
       })
     })
   }
 
   function removeMine() {
+    setConfirmingMine(false)
     startRemoving(async () => {
-      const result = await removeMyResponseAction(poll.id)
+      const result = await attempt(() => removeMyResponseAction(poll.id))
       if (!result.ok) {
         toast.error(result.message)
         return
@@ -149,7 +163,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
     if (!target) return
     setToRemove(null)
     startRemoving(async () => {
-      const result = await removeParticipantAction(poll.id, target.id)
+      const result = await attempt(() => removeParticipantAction(poll.id, target.id))
       if (!result.ok) toast.error(result.message)
       else toast(`Removed the answer from ${target.name}`)
     })
@@ -191,7 +205,11 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
               {me ? 'Your answer' : 'Which times work for you?'}
             </h2>
             <p className="muted">
-              {me ? `Saved as ${me.name}. Change your ticks and save again any time.` : 'Tick every time you could make.'}
+              {!me
+                ? 'Tick every time you could make.'
+                : unsaved
+                  ? 'You have changes that are not saved yet.'
+                  : `Saved as ${me.name}. Change your ticks and save again any time.`}
             </p>
           </div>
 
@@ -290,7 +308,10 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
                   aria-describedby={`${uid}-vote-email-note`}
                 />
                 <p id={`${uid}-vote-email-note`} className="field-note" data-error={Boolean(errors.email)}>
-                  {errors.email ?? 'Only to send you a confirmation. Never shown to anyone.'}
+                  {errors.email ??
+                    (me?.hasEmail
+                      ? 'Leave empty to keep the address you gave. Never shown to anyone.'
+                      : 'Only to send you a confirmation. Never shown to anyone.')}
                 </p>
               </div>
             ) : null}
@@ -308,7 +329,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
             </p>
             <div className={styles.submitActions}>
               {me ? (
-                <button type="button" className="btn btn-quiet" onClick={removeMine} aria-disabled={removing}>
+                <button type="button" className="btn btn-quiet" onClick={() => !removing && setConfirmingMine(true)} aria-disabled={removing}>
                   Remove my answer
                 </button>
               ) : null}
@@ -410,7 +431,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
                     <tr key={participant.id} data-mine={mine}>
                       <th scope="row" className={styles.nameCell}>
                         <span className={styles.nameInner}>
-                          <span className={styles.name} dir="auto">
+                          <span className={styles.name} dir="auto" title={participant.name}>
                             {participant.name}
                           </span>
                           {mine ? <span className="badge">You</span> : null}
@@ -457,6 +478,23 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
           </p>
         ) : null}
       </section>
+
+      <Dialog
+        open={confirmingMine}
+        onOpenChange={setConfirmingMine}
+        title="Remove your answer?"
+        description="Your name and your ticks will disappear from the poll. You can answer again afterwards."
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => setConfirmingMine(false)}>
+              Keep it
+            </button>
+            <button type="button" className="btn btn-danger" onClick={removeMine}>
+              Remove my answer
+            </button>
+          </>
+        }
+      />
 
       <Dialog
         open={toRemove !== null}

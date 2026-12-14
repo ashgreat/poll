@@ -227,7 +227,7 @@ export async function listPollsForOwner(owner: { email: string | null; userId: s
             (select count(*)::int from slots s where s.poll_id = p.id) as slot_count,
             (select count(*)::int from participants x where x.poll_id = p.id) as participant_count,
             (select min(s.starts_at) from slots s where s.poll_id = p.id) as first_slot_at,
-            (select max(s.ends_at) from slots s where s.poll_id = p.id) as last_slot_at
+            (select max(s.starts_at) from slots s where s.poll_id = p.id) as last_slot_at
        from polls p
       where p.owner_user_id = $1 or ($2::text is not null and p.owner_email = $2)
       order by p.created_at desc
@@ -267,7 +267,7 @@ export function formatResponseKey(key: ResponseKey): string {
 export async function findParticipantByKey(
   pollId: string,
   key: ResponseKey | null,
-): Promise<{ id: string; name: string; email: string | null } | null> {
+): Promise<{ id: string; name: string; hasEmail: boolean } | null> {
   if (!key) return null
   const rows = await query<{ id: string; name: string; email: string | null; token_hash: string }>(
     'select id, name, email, token_hash from participants where id = $1 and poll_id = $2',
@@ -275,7 +275,9 @@ export async function findParticipantByKey(
   )
   const row = rows[0]
   if (!row || !tokenMatches(key.token, row.token_hash)) return null
-  return { id: row.id, name: row.name, email: row.email }
+  // The address itself never goes back to a browser: whoever holds the key
+  // is not necessarily the person who typed it.
+  return { id: row.id, name: row.name, hasEmail: row.email !== null }
 }
 
 /**
@@ -337,7 +339,7 @@ export async function saveResponse(input: {
       )
       participantId = inserted.rows[0].id
     } else {
-      await client.query('update participants set name = $2, email = $3, updated_at = now() where id = $1', [
+      await client.query('update participants set name = $2, email = coalesce($3, email), updated_at = now() where id = $1', [
         participantId,
         input.name,
         input.email,
@@ -365,12 +367,3 @@ export async function deleteParticipant(pollId: string, participantId: string): 
 }
 
 /** Email addresses of people who asked for a confirmation, for the final-time notice. */
-export async function listParticipantEmails(pollId: string): Promise<{ name: string; email: string }[]> {
-  return query<{ name: string; email: string }>(
-    `select distinct on (email) name, email from participants
-      where poll_id = $1 and email is not null
-      order by email, created_at
-      limit 300`,
-    [pollId],
-  )
-}

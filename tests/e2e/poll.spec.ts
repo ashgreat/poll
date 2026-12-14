@@ -13,7 +13,7 @@ async function createPoll(page: Page, title: string, ownerEmail: string): Promis
   await page.getByRole('textbox', { name: 'Your name' }).fill('Ash')
   await page.getByRole('textbox', { name: 'Your email' }).fill(ownerEmail)
   await page.getByRole('button', { name: 'Create poll' }).click()
-  await page.waitForURL(/\/p\/[a-z0-9]+\?created=1$/)
+  await page.waitForURL(/\/p\/[a-z0-9]+$/)
   await expect(page.getByRole('heading', { name: 'Your poll is ready.' })).toBeVisible()
   return new URL(page.url()).pathname
 }
@@ -47,6 +47,9 @@ test('create a poll, answer it, change the answer', async ({ page, browser, base
   await expect(page.getByText('No answers yet.')).toBeVisible()
   // Four times were offered: two on the first day, one on each of the others.
   await expect(page.getByRole('checkbox')).toHaveCount(4)
+
+  // Nothing about having just created it is left in the address.
+  expect(new URL(page.url()).search).toBe('')
 
   // A name is required.
   await tick(page, 0)
@@ -84,6 +87,7 @@ test('create a poll, answer it, change the answer', async ({ page, browser, base
 
   // Removing an answer takes it out of the table.
   await other.page.getByRole('button', { name: 'Remove my answer' }).click()
+  await other.page.getByRole('dialog').getByRole('button', { name: 'Remove my answer' }).click()
   await expect(other.page.getByText('1 answer', { exact: true })).toBeVisible()
   await expect(other.page.getByRole('textbox', { name: 'Your name' })).toHaveValue('')
   await other.context.close()
@@ -131,6 +135,13 @@ test('only the organizer can edit, close, reopen and delete', async ({ page, bro
   // The existing answer kept its tick.
   await expect(page.getByRole('table').getByRole('row', { name: /Dee/ }).getByText('Yes')).toHaveCount(1)
 
+  // Going back to the edit form shows what was saved, not what was there before.
+  await page.goBack()
+  await page.waitForURL(`${path}/edit`)
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(`${title} (moved)`)
+  await page.goForward()
+  await page.waitForURL(path)
+
   // Close with the suggested time.
   await controls.getByRole('button', { name: 'Close poll' }).click()
   const dialog = page.getByRole('dialog')
@@ -156,6 +167,7 @@ test('only the organizer can edit, close, reopen and delete', async ({ page, bro
   await controls.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete poll' }).click()
   await page.waitForURL('/polls')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto(path)
   await expect(page.getByRole('heading', { name: 'We could not find that page.' })).toBeVisible()
 })

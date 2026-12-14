@@ -15,7 +15,13 @@ export async function GET(request: NextRequest, context: RouteContext<'/p/[id]/r
 
   const parsed = parseResponseKey(key)
   const participant = await findParticipantByKey(id, parsed)
-  if (parsed && participant) {
+
+  // A browser that already holds its own answer keeps it. Otherwise a link
+  // sent by someone else could quietly swap in theirs.
+  const current = await findParticipantByKey(id, parseResponseKey(request.cookies.get(`r_${id}`)?.value))
+  const taken = current !== null && current.id !== participant?.id
+
+  if (parsed && participant && !taken) {
     response.cookies.set(`r_${id}`, formatResponseKey(parsed), {
       httpOnly: true,
       sameSite: 'lax',

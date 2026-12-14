@@ -32,8 +32,8 @@ export default function PollPage(props: PageProps<'/p/[id]'>) {
   )
 }
 
-async function PollContent({ params, searchParams }: PageProps<'/p/[id]'>) {
-  const [{ id }, query] = await Promise.all([params, searchParams])
+async function PollContent({ params }: PageProps<'/p/[id]'>) {
+  const { id } = await params
   if (!isPollId(id)) notFound()
 
   const [poll, cookieStore, requestHeaders, viewer] = await Promise.all([
@@ -46,7 +46,8 @@ async function PollContent({ params, searchParams }: PageProps<'/p/[id]'>) {
 
   const me = await findParticipantByKey(id, parseResponseKey(cookieStore.get(`r_${id}`)?.value))
   const isOwner = ownsPoll(viewer, poll)
-  const justCreated = query.created === '1'
+  // Set when this browser created the poll; see createPollAction.
+  const madeHere = cookieStore.has(`c_${id}`)
 
   const savedZone = cookieStore.get('tz')?.value
   const initialTimeZone = savedZone && isValidTimeZone(savedZone) ? savedZone : poll.timezone
@@ -78,11 +79,11 @@ async function PollContent({ params, searchParams }: PageProps<'/p/[id]'>) {
 
       <section className="sheet">
         <div className={`container container-form ${styles.body}`}>
-          {justCreated || isOwner ? (
+          {madeHere || isOwner ? (
             <div className={`card ${styles.share}`}>
               <div className="stack" style={{ '--gap': '4px' } as React.CSSProperties}>
                 <h2 className="display display-md display-ink">
-                  {justCreated ? 'Your poll is ready.' : 'Share this poll'}
+                  {madeHere && poll.participants.length === 0 ? 'Your poll is ready.' : 'Share this poll'}
                 </h2>
                 <p className="muted">Send this link to everyone you want to hear from. They do not need an account.</p>
               </div>
@@ -91,8 +92,6 @@ async function PollContent({ params, searchParams }: PageProps<'/p/[id]'>) {
           ) : null}
 
           <PollView
-            // A different answer (after the email link, or after removing one) starts the form afresh.
-            key={me?.id ?? 'new'}
             poll={toPublicPoll(poll)}
             me={me}
             isOwner={isOwner}

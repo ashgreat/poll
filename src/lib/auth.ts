@@ -51,9 +51,15 @@ function createAuth() {
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     account: {
-      accountLinking: { enabled: true, trustedProviders: ['google', 'apple'] },
+      // Accounts with the same address are joined only when the provider
+      // signing in vouches for that address itself.
+      accountLinking: { enabled: true },
       // Provider tokens are not used after sign-in; keep them unreadable at rest.
       encryptOAuthTokens: true,
+    },
+    // Nothing here needs to know where or with what someone signed in.
+    databaseHooks: {
+      session: { create: { before: async () => ({ data: { ipAddress: '', userAgent: '' } }) } },
     },
     emailAndPassword: { enabled: signInMethods.dev },
     socialProviders: {

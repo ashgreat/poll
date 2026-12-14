@@ -69,11 +69,11 @@ export default function HomePage() {
             <h2 className="display display-lg display-ink">Kept simple on purpose.</h2>
             <ul className={styles.pills}>
               <li className={`${styles.pill} ${styles.pillSky}`}>No ads</li>
-              <li className={`${styles.pill} ${styles.pillCyan}`}>No tracking</li>
+              <li className={`${styles.pill} ${styles.pillButter}`}>No tracking</li>
               <li className={`${styles.pill} ${styles.pillInk}`}>No account to answer</li>
               <li className={`${styles.pill} ${styles.pillRed}`}>No paywall</li>
               <li className={`${styles.pill} ${styles.pillSky}`}>Times in your own zone</li>
-              <li className={`${styles.pill} ${styles.pillCyan}`}>Works on any phone</li>
+              <li className={`${styles.pill} ${styles.pillButter}`}>Works on any phone</li>
             </ul>
           </div>
         </div>

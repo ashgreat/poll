@@ -40,7 +40,7 @@ function checkSlots(
   for (const slot of slots) {
     const minutes = (slot.endsAt.getTime() - slot.startsAt.getTime()) / 60000
     if (minutes < LIMITS.slotMinMinutes) {
-      ctx.addIssue({ code: 'custom', path: ['slots'], message: 'Each time needs an end after its start.' })
+      ctx.addIssue({ code: 'custom', path: ['slots'], message: `Each time needs to be at least ${LIMITS.slotMinMinutes} minutes long.` })
       return
     }
     if (minutes > LIMITS.slotMaxMinutes) {
@@ -97,7 +97,8 @@ export const voteSchema = z.object({
   name: singleLine(LIMITS.name).pipe(z.string().min(1, 'Add your name.')),
   email: z.union([z.literal(''), emailSchema]).optional(),
   slotIds: z.array(z.string().regex(/^\d{1,18}$/)).max(LIMITS.slotsPerPoll),
-  timezone: z.string().refine(isValidTimeZone).optional(),
+  // Only used to word the confirmation email; an unknown zone falls back to the poll's.
+  timezone: z.string().max(64).optional(),
   website: z.string().max(0).optional(),
 })
 

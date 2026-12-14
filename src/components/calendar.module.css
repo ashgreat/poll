@@ -78,7 +78,8 @@
   align-items: center;
   justify-content: center;
   aspect-ratio: 1;
-  min-height: 40px;
+  /* Without this a minimum height would force a width wider than the column. */
+  min-width: 0;
   padding: 0;
   border: 2px solid transparent;
   border-radius: var(--radius-key);
@@ -127,5 +128,14 @@
 @media (prefers-reduced-motion: reduce) {
   .nav:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* Narrow phones: columns get slimmer than a comfortable tap, so keep the height. */
+@media (max-width: 420px) {
+  .cell,
+  .blank {
+    aspect-ratio: auto;
+    height: 44px;
   }
 }

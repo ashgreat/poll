@@ -29,7 +29,8 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  max-height: min(44svh, 340px);
+  /* Six and a half rows: the cut-off one shows there is more to scroll to. */
+  max-height: min(44svh, 314px);
   margin: 0;
   padding: 4px;
   border: 0;

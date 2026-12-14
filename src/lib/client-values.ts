@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { dateKeyOf, type DateKey } from './time'
+import { dateKeyOf, isValidTimeZone, type DateKey } from './time'
 
 // Values that only the browser knows. Each hook returns a fixed fallback while
 // rendering on the server, then the real value after hydration, without the
@@ -14,11 +14,22 @@ function everyMinute(onChange: () => void) {
   return () => clearInterval(timer)
 }
 
+let browserZone: string | null = null
+
+// Some browsers report a zone they cannot format themselves ("Etc/Unknown").
+function browserTimeZone(): string {
+  if (browserZone === null) {
+    const reported = Intl.DateTimeFormat().resolvedOptions().timeZone
+    browserZone = reported && isValidTimeZone(reported) ? reported : 'UTC'
+  }
+  return browserZone
+}
+
 /** The visitor's IANA time zone, or null before hydration. */
 export function useBrowserTimeZone(): string | null {
   return useSyncExternalStore(
     never,
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    browserTimeZone,
     () => null,
   )
 }

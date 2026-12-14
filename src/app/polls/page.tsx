@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
-import { LocalDate } from '@/components/local-date'
+import { DateRange } from '@/components/date-range'
 import { SignOutButton } from '@/components/sign-out-button'
 import { listPollsForOwner } from '@/lib/polls'
 import { getViewer } from '@/lib/session'
@@ -84,15 +84,7 @@ async function PollList() {
                   </span>
                   <span className={`muted small ${styles.itemMeta}`}>
                     {poll.firstSlotAt && poll.lastSlotAt ? (
-                      <span>
-                        <LocalDate instant={poll.firstSlotAt} fallbackTimeZone={timeZone} />
-                        {poll.slotCount > 1 ? (
-                          <>
-                            {' to '}
-                            <LocalDate instant={poll.lastSlotAt} fallbackTimeZone={timeZone} />
-                          </>
-                        ) : null}
-                      </span>
+                      <DateRange first={poll.firstSlotAt} last={poll.lastSlotAt} fallbackTimeZone={timeZone} />
                     ) : null}
                     <span className="tabular">{count(poll.slotCount, 'time', 'times')}</span>
                     <span className="tabular">{count(poll.participantCount, 'answer', 'answers')}</span>

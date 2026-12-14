@@ -16,7 +16,15 @@ export type Viewer = {
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const requestHeaders = await headers()
   if (!databaseConfigured()) return null
-  const session = await getAuth().api.getSession({ headers: requestHeaders })
+  let session
+  try {
+    session = await getAuth().api.getSession({ headers: requestHeaders })
+  } catch (error) {
+    // The header on every page asks who is signed in. If that lookup fails,
+    // treat the visitor as signed out rather than break pages that need no account.
+    console.error('session lookup failed', error)
+    return null
+  }
   if (!session) return null
 
   const { user } = session

@@ -344,10 +344,14 @@ button,
   width: 100%;
 }
 
-.btn:disabled,
-.btn[aria-disabled='true'] {
+.btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+/* Busy, not unavailable: it keeps its looks and its focus, and says what it is doing. */
+.btn[aria-disabled='true'] {
+  cursor: progress;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -458,7 +462,7 @@ select.input {
 
 .input::placeholder {
   color: var(--ink-soft);
-  opacity: 0.75;
+  opacity: 1;
 }
 
 .input:focus {
@@ -466,9 +470,10 @@ select.input {
 }
 
 .input:focus-visible {
-  outline: none;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
   border-bottom-color: var(--ink);
-  box-shadow: 0 1.5px 0 0 var(--ink);
 }
 
 .input[aria-invalid='true'] {
@@ -693,8 +698,9 @@ select.input {
 }
 
 @media (max-width: 520px) {
+  /* Stacked, the safe choice stays first, as it is side by side. */
   .dialog-actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .dialog-actions .btn {

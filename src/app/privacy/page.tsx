@@ -31,14 +31,14 @@ export default function PrivacyPage() {
           <p>
             We store the name you type and the times you tick. Both are visible to everyone who has the link. If you add
             an email address it is stored with your answer, never shown to anyone, and used only to send you a
-            confirmation and to tell you which time the organizer chose.
+            confirmation of what you answered.
           </p>
 
           <h2 className="display display-md display-ink">If you sign in</h2>
           <p>
             Signing in with Google or Apple gives us your name, your email address and, if you have one, the address of
             your profile picture. We use the email address to find the polls you created. We never see your password and
-            we do not post or read anything in your account.
+            we do not post or read anything in your account. We do not keep a record of where you signed in from.
           </p>
 
           <h2 className="display display-md display-ink">Cookies</h2>
@@ -56,9 +56,9 @@ export default function PrivacyPage() {
 
           <h2 className="display display-md display-ink">Removing your data</h2>
           <p>
-            You can remove your answer from a poll on the poll&rsquo;s page, from the same browser you answered in or
-            through the link in your confirmation email. An organizer who is signed in can delete a poll, which deletes
-            every answer with it.
+            While a poll is open you can remove your answer on the poll&rsquo;s page, from the same browser you
+            answered in or through the link in your confirmation email. The organizer can remove any answer, and can
+            delete the poll, which deletes every answer with it.
             {contact ? (
               <>
                 {' '}

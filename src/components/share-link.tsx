@@ -33,7 +33,7 @@ export function ShareLink({ url }: { url: string }) {
         aria-label="Link to this poll"
         onFocus={(event) => event.currentTarget.select()}
       />
-      <button type="button" className={`btn btn-sm btn-primary ${styles.copy}`} onClick={copy}>
+      <button type="button" className={`btn btn-sm btn-sky ${styles.copy}`} onClick={copy}>
         <span className="btn-labels">
           <span data-hidden={copied} className={styles.label}>
             <CopyIcon size={18} /> Copy link
