@@ -30,6 +30,8 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
   // What the dialog was opened to do. Kept apart from the live status so its wording holds still while it fades out.
   const [closing, setClosing] = useState(true)
   const [pending, startTransition] = useTransition()
+  // One request runs at a time; this says which, so only its own button reports it.
+  const [reopening, setReopening] = useState(false)
   const open = poll.status === 'open'
   const best = Math.max(0, ...tallies.values())
 
@@ -54,6 +56,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
 
   function close() {
     if (pending) return
+    setReopening(false)
     startTransition(async () => {
       const result = await attempt(() => closePollAction(poll.id, choice === NO_TIME ? null : choice))
       if (!result.ok) {
@@ -68,6 +71,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
 
   function reopen() {
     if (pending) return
+    setReopening(true)
     startTransition(async () => {
       const result = await attempt(() => reopenPollAction(poll.id))
       if (!result.ok) {
@@ -81,6 +85,7 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
 
   function remove() {
     if (pending) return
+    setReopening(false)
     startTransition(async () => {
       const result = await attempt(() => deletePollAction(poll.id))
       if (!result.ok) {
@@ -115,8 +120,8 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
             </button>
             <button ref={statusButton} type="button" className="btn btn-sm btn-sky" onClick={reopen} aria-disabled={pending}>
               <span className="btn-labels">
-                <span data-hidden={pending}>Reopen</span>
-                <span data-hidden={!pending}>Reopening…</span>
+                <span data-hidden={pending && reopening}>Reopen</span>
+                <span data-hidden={!(pending && reopening)}>Reopening…</span>
               </span>
             </button>
           </>

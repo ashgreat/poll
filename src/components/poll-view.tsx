@@ -58,6 +58,11 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
   const [formError, setFormError] = useState('')
   const [pending, startTransition] = useTransition()
   const [removing, startRemoving] = useTransition()
+  // The organizer removes other people's answers through the same request slot;
+  // this says whether the one in flight is the removal of this browser's own answer.
+  const [removingMine, setRemovingMine] = useState(false)
+  const resultsTable = useRef<HTMLDivElement>(null)
+  const resultsHeading = useRef<HTMLHeadingElement>(null)
   const [toRemove, setToRemove] = useState<{ id: string; name: string } | null>(null)
   const [confirmingMine, setConfirmingMine] = useState(false)
   const submitButton = useRef<HTMLButtonElement>(null)
@@ -161,6 +166,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
 
   function removeMine() {
     setConfirmingMine(false)
+    setRemovingMine(true)
     startRemoving(async () => {
       const result = await attempt(() => removeMyResponseAction(poll.id))
       if (!result.ok) {
@@ -180,10 +186,20 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
     const target = toRemove
     if (!target) return
     setToRemove(null)
+    setRemovingMine(false)
     startRemoving(async () => {
       const result = await attempt(() => removeParticipantAction(poll.id, target.id))
-      if (!result.ok) toast.error(result.message)
-      else toast(`Removed the answer from ${target.name}`)
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      toast(`Removed the answer from ${target.name}`)
+      // The row and its button are gone; keep the keyboard at the results
+      // instead of sending it back to the top of the page.
+      requestAnimationFrame(() => {
+        const next = resultsTable.current ?? resultsHeading.current
+        next?.focus({ preventScroll: true })
+      })
     })
   }
 
@@ -360,8 +376,8 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
                   aria-disabled={removing}
                 >
                   <span className="btn-labels">
-                    <span data-hidden={removing}>Remove my answer</span>
-                    <span data-hidden={!removing}>Removing…</span>
+                    <span data-hidden={removing && removingMine}>Remove my answer</span>
+                    <span data-hidden={!(removing && removingMine)}>Removing…</span>
                   </span>
                 </button>
               ) : null}
@@ -383,7 +399,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
 
       <section className={styles.results} aria-labelledby={`${uid}-results-heading`}>
         <div className={styles.resultsHead}>
-          <h2 id={`${uid}-results-heading`} className="display display-md display-ink">
+          <h2 ref={resultsHeading} tabIndex={-1} id={`${uid}-results-heading`} className="display display-md display-ink">
             Who can make it
           </h2>
           <p className={`muted tabular ${styles.answerCount}`}>{count(poll.participants.length, 'answer', 'answers')}</p>
@@ -395,7 +411,13 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
             {open ? 'No answers yet. Yours can be the first.' : 'Nobody answered before the poll was closed.'}
           </p>
         ) : (
-          <div className={styles.tableWrap} tabIndex={0} role="region" aria-labelledby={`${uid}-results-heading`}>
+          <div
+            ref={resultsTable}
+            className={styles.tableWrap}
+            tabIndex={0}
+            role="region"
+            aria-labelledby={`${uid}-results-heading`}
+          >
             <table className={styles.table}>
               <colgroup>
                 <col className={styles.nameCol} />

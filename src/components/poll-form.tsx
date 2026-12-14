@@ -199,11 +199,12 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
     if (rows.length === 0) toggleDay(key)
     else updateRows(key, rows)
     // The button that was pressed is gone; hand focus to the nearest thing
-    // that is still there, without moving the page.
+    // that is still there. The page only moves if that would be off screen.
     requestAnimationFrame(() => {
       const find = (day: DateKey) => form.current?.querySelector<HTMLElement>(`[data-add-time="${day}"]`)
       const next = find(key) ?? (neighbour ? find(neighbour) : null) ?? document.getElementById(`${uid}-when-heading`)
       next?.focus({ preventScroll: true })
+      next?.scrollIntoView({ block: 'nearest' })
     })
   }
 
