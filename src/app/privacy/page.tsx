@@ -44,8 +44,8 @@ export default function PrivacyPage() {
           <h2 className="display display-md display-ink">Cookies</h2>
           <p>
             Only the ones the site needs to work: one that keeps you signed in, one per poll that lets this browser
-            change the answer it gave, and one that remembers your time zone. There are no advertising or analytics
-            cookies.
+            change the answer it gave, one per poll you create that lets this browser show you its link to share, and
+            one that remembers your time zone. There are no advertising or analytics cookies.
           </p>
 
           <h2 className="display display-md display-ink">Keeping the site usable</h2>

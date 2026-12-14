@@ -114,7 +114,10 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
               Change chosen time
             </button>
             <button ref={statusButton} type="button" className="btn btn-sm btn-sky" onClick={reopen} aria-disabled={pending}>
-              Reopen
+              <span className="btn-labels">
+                <span data-hidden={pending}>Reopen</span>
+                <span data-hidden={!pending}>Reopening…</span>
+              </span>
             </button>
           </>
         )}
@@ -125,7 +128,8 @@ export function OwnerBar({ poll, timeZone, hour12, tallies }: Props) {
 
       <Dialog
         open={dialog === 'close'}
-        finalFocus={statusButton}
+        // After closing, the button that opened this is replaced by another one.
+        finalFocus={closing ? statusButton : undefined}
         onOpenChange={(next) => !next && !pending && setDialog(null)}
         title={closing ? 'Close this poll?' : 'Change the chosen time'}
         description={

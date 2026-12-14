@@ -43,6 +43,19 @@
   gap: 6px;
 }
 
+.voteHint {
+  display: grid;
+}
+
+.voteHint > span {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+
+.voteHint > [data-hidden='true'] {
+  visibility: hidden;
+}
+
 .zone {
   display: flex;
   flex-wrap: wrap;
@@ -523,12 +536,19 @@
     max-width: 132px;
   }
 
-  /* There is no hover on a phone to reveal a cut-off name, so let it wrap instead. */
+  /*
+   * There is no hover on a phone to reveal a cut-off name, so it wraps and is
+   * shown whole. The "You" badge and the remove button drop to a line of their
+   * own rather than take width from it.
+   */
+  .nameInner {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
   .name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    flex: 1 1 100%;
+    overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: 1.25;

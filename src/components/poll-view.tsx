@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useId, useMemo, useState, useTransition } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { removeMyResponseAction, removeParticipantAction, submitVoteAction } from '@/lib/actions'
 import { attempt } from '@/lib/attempt'
@@ -60,6 +60,21 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
   const [removing, startRemoving] = useTransition()
   const [toRemove, setToRemove] = useState<{ id: string; name: string } | null>(null)
   const [confirmingMine, setConfirmingMine] = useState(false)
+  const submitButton = useRef<HTMLButtonElement>(null)
+
+  // When the answer this browser holds goes away or is swapped for another
+  // (the organizer removed it, say), the form follows. A first save, from no
+  // answer to one, changes nothing here: what was typed is what was saved.
+  const meId = me?.id ?? null
+  const [seenId, setSeenId] = useState(meId)
+  if (seenId !== meId) {
+    setSeenId(meId)
+    if (seenId !== null) {
+      setPicked(new Set(myRow?.slotIds ?? []))
+      setName(me?.name ?? '')
+      setEmail('')
+    }
+  }
 
   // If the organizer removes a time, forget any pick that pointed at it.
   const slotIds = useMemo(() => new Set(poll.slots.map((slot) => slot.id)), [poll.slots])
@@ -69,7 +84,8 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
   const savedPicks = (myRow?.slotIds ?? []).filter((id) => slotIds.has(id))
   const unsaved =
     me !== null &&
-    (name.trim() !== me.name ||
+    // Compared the way the server stores a name: single spaces, no ends.
+    (name.replace(/\s+/g, ' ').trim() !== me.name ||
       email.trim() !== '' ||
       validPicked.length !== savedPicks.length ||
       savedPicks.some((id) => !picked.has(id)))
@@ -138,7 +154,7 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
       }
       setEmail('')
       toast.success(result.created ? 'Your answer is saved' : 'Your answer is updated', {
-        description: sentEmail ? 'A confirmation is on its way to your inbox.' : undefined,
+        description: result.emailed ? 'A confirmation is on its way to your inbox.' : undefined,
       })
     })
   }
@@ -155,6 +171,8 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
       setName('')
       setEmail('')
       toast('Your answer was removed')
+      // The button that started this is gone now; keep the keyboard in the form.
+      requestAnimationFrame(() => submitButton.current?.focus({ preventScroll: true }))
     })
   }
 
@@ -204,13 +222,19 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
             <h2 id={`${uid}-vote-heading`} className="display display-md display-ink">
               {me ? 'Your answer' : 'Which times work for you?'}
             </h2>
-            <p className="muted">
-              {!me
-                ? 'Tick every time you could make.'
-                : unsaved
-                  ? 'You have changes that are not saved yet.'
-                  : `Saved as ${me.name}. Change your ticks and save again any time.`}
-            </p>
+            {me ? (
+              // Both lines are always laid out, so swapping them never moves the times below.
+              <p className={`muted ${styles.voteHint}`}>
+                <span data-hidden={unsaved} aria-hidden={unsaved}>
+                  Saved as <span dir="auto">{me.name}</span>. Change your ticks and save again any time.
+                </span>
+                <span data-hidden={!unsaved} aria-hidden={!unsaved}>
+                  You have changes that are not saved yet.
+                </span>
+              </p>
+            ) : (
+              <p className="muted">Tick every time you could make.</p>
+            )}
           </div>
 
           <ZoneLine timeZone={timeZone} label={zoneLabel} onChange={setChosenZone} />
@@ -329,11 +353,19 @@ export function PollView({ poll, me, isOwner, initialTimeZone, hour12, emailEnab
             </p>
             <div className={styles.submitActions}>
               {me ? (
-                <button type="button" className="btn btn-quiet" onClick={() => !removing && setConfirmingMine(true)} aria-disabled={removing}>
-                  Remove my answer
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  onClick={() => !removing && setConfirmingMine(true)}
+                  aria-disabled={removing}
+                >
+                  <span className="btn-labels">
+                    <span data-hidden={removing}>Remove my answer</span>
+                    <span data-hidden={!removing}>Removing…</span>
+                  </span>
                 </button>
               ) : null}
-              <button type="submit" className="btn btn-primary" aria-disabled={pending}>
+              <button ref={submitButton} type="submit" className="btn btn-primary" aria-disabled={pending}>
                 <span className="btn-labels">
                   {/* Every label the button can show is stacked, so it never changes width. */}
                   <span data-hidden={pending || submitLabel !== 'Save my answer'}>Save my answer</span>

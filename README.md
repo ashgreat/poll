@@ -76,10 +76,10 @@ If you use your own domain, also set `NEXT_PUBLIC_SITE_URL` (for example
 and sign-in callbacks. Without it the site uses the project's production
 domain as Vercel reports it.
 
-The production site answers on that one address: any other name it is
-reachable under (the `vercel.app` address once you have a custom domain, for
-instance) redirects to it, because sign-in only works there. Double-check the
-value, since a wrong address would send every visitor to it.
+Sign-in only works on that one address. In production the project's
+`vercel.app` addresses redirect to it automatically. If you attach more than
+one custom domain, make the others redirect to the main one in Vercel's
+*Domains* settings, and use the main one for `NEXT_PUBLIC_SITE_URL`.
 
 **Preview deployments** do not run migrations, because a preview normally
 shares the production database and a branch's schema change should not reach

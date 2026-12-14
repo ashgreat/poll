@@ -194,14 +194,16 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
 
   function removeRow(key: DateKey, id: number) {
     const rows = days[key].filter((row) => row.id !== id)
+    const position = dayKeys.indexOf(key)
+    const neighbour = dayKeys[position + 1] ?? dayKeys[position - 1]
     if (rows.length === 0) toggleDay(key)
     else updateRows(key, rows)
-    // The button that was pressed is gone; hand focus to the nearest thing that is still there.
+    // The button that was pressed is gone; hand focus to the nearest thing
+    // that is still there, without moving the page.
     requestAnimationFrame(() => {
-      const next =
-        form.current?.querySelector<HTMLElement>(`[data-add-time="${key}"]`) ??
-        document.getElementById(`${uid}-when-heading`)
-      next?.focus()
+      const find = (day: DateKey) => form.current?.querySelector<HTMLElement>(`[data-add-time="${day}"]`)
+      const next = find(key) ?? (neighbour ? find(neighbour) : null) ?? document.getElementById(`${uid}-when-heading`)
+      next?.focus({ preventScroll: true })
     })
   }
 

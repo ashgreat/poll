@@ -290,7 +290,7 @@ export async function saveResponse(input: {
   name: string
   email: string | null
   slotIds: string[]
-}): Promise<{ key: ResponseKey; created: boolean }> {
+}): Promise<{ key: ResponseKey; created: boolean; email: string | null }> {
   return transaction(async (client) => {
     // Lock the poll row so closing a poll and a late vote cannot interleave.
     const pollRows = await client.query<{ status: string }>('select status from polls where id = $1 for update', [
@@ -312,6 +312,8 @@ export async function saveResponse(input: {
     }
 
     let participantId: string | null = null
+    // The address on file once this is saved: the new one, or the one kept from before.
+    let storedEmail = input.email
     let token = input.key?.token ?? ''
 
     if (input.key) {
@@ -339,11 +341,11 @@ export async function saveResponse(input: {
       )
       participantId = inserted.rows[0].id
     } else {
-      await client.query('update participants set name = $2, email = coalesce($3, email), updated_at = now() where id = $1', [
-        participantId,
-        input.name,
-        input.email,
-      ])
+      const updated = await client.query<{ email: string | null }>(
+        'update participants set name = $2, email = coalesce($3, email), updated_at = now() where id = $1 returning email',
+        [participantId, input.name, input.email],
+      )
+      storedEmail = updated.rows[0]?.email ?? null
       await client.query('delete from votes where participant_id = $1', [participantId])
     }
 
@@ -354,7 +356,7 @@ export async function saveResponse(input: {
       )
     }
 
-    return { key: { participantId, token }, created }
+    return { key: { participantId, token }, created, email: storedEmail }
   })
 }
 
@@ -365,5 +367,3 @@ export async function deleteParticipant(pollId: string, participantId: string): 
   ])
   return rows.length > 0
 }
-
-/** Email addresses of people who asked for a confirmation, for the final-time notice. */

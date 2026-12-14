@@ -197,6 +197,8 @@ export async function deletePollAction(pollId: string): Promise<ActionResult> {
     const poll = await ownedPoll(pollId)
     if ('ok' in poll) return poll
     await deletePoll(pollId)
+    // Pages of this poll still held in the browser's history get told it is gone.
+    refresh()
     return { ok: true }
   } catch (error) {
     return failure(error)
@@ -220,7 +222,10 @@ export async function removeParticipantAction(pollId: string, participantId: str
 // Answering a poll
 // ---------------------------------------------------------------------------
 
-export async function submitVoteAction(pollId: string, input: unknown): Promise<ActionResult<{ created: boolean }>> {
+export async function submitVoteAction(
+  pollId: string,
+  input: unknown,
+): Promise<ActionResult<{ created: boolean; emailed: boolean }>> {
   const parsed = voteSchema.safeParse(input)
   if (!parsed.success) {
     return { ok: false, message: 'Please check the highlighted fields.', fieldErrors: fieldErrors(parsed.error) }
@@ -237,7 +242,7 @@ export async function submitVoteAction(pollId: string, input: unknown): Promise<
     const email = emailEnabled() && data.email ? data.email : null
     const existingKey = parseResponseKey(cookieStore.get(responseCookieName(pollId))?.value)
 
-    const { key, created } = await saveResponse({
+    const { key, created, email: storedEmail } = await saveResponse({
       pollId,
       key: existingKey,
       name: data.name,
@@ -254,16 +259,21 @@ export async function submitVoteAction(pollId: string, input: unknown): Promise<
       maxAge: 60 * 60 * 24 * 365,
     })
 
-    if (email && (await mayEmail(email, fingerprint))) {
+    // A change is confirmed to the address on file, so the last email in
+    // someone's inbox always matches what the poll shows for them.
+    const to = emailEnabled() ? storedEmail : null
+    let emailed = false
+    if (to && (await mayEmail(to, fingerprint))) {
       const poll = await getPoll(pollId)
       if (poll) {
+        emailed = true
         const timeZone = data.timezone && isValidTimeZone(data.timezone) ? data.timezone : poll.timezone
         const picked = poll.slots.filter((slot) => data.slotIds.includes(slot.id))
         after(() =>
           sendEmail({
-            to: email,
+            to,
             subject: `Your answer: ${poll.title}`,
-            heading: 'Your answer is saved',
+            heading: created ? 'Your answer is saved' : 'Your answer is updated',
             lines: [
               `Thanks, ${data.name}. Here is what you told ${poll.ownerName} for "${poll.title}".`,
               picked.length
@@ -281,7 +291,7 @@ export async function submitVoteAction(pollId: string, input: unknown): Promise<
       }
     }
 
-    return { ok: true, created }
+    return { ok: true, created, emailed }
   } catch (error) {
     return failure(error)
   }

@@ -416,6 +416,8 @@ button,
 }
 
 .field-label {
+  /* Room for the focus ring of the field below, so it never cuts through this text. */
+  margin-bottom: 5px;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -471,7 +473,7 @@ select.input {
 
 .input:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
   border-radius: 2px;
   border-bottom-color: var(--ink);
 }

@@ -23,7 +23,10 @@ export function SignOutButton() {
 
   return (
     <button type="button" className="btn btn-sm btn-quiet" onClick={signOut} aria-disabled={pending}>
-      Sign out
+      <span className="btn-labels">
+        <span data-hidden={pending}>Sign out</span>
+        <span data-hidden={!pending}>Signing out…</span>
+      </span>
     </button>
   )
 }
