@@ -131,9 +131,15 @@ address and sends nothing.
    (Without a verified domain Resend only delivers to your own address.)
 2. Set `RESEND_API_KEY` and `EMAIL_FROM`, for example `Overlap <polls@example.com>`.
 
-Emails sent: the poll link to the organizer, and a confirmation with a "change
-your answer" link to participants who gave an address. Nothing else is ever
-sent to a participant.
+Emails sent:
+
+- to the organizer, the poll link when the poll is created;
+- to the organizer, a note each time someone new answers, with their name and
+  the times they ticked. Changes to an existing answer and the organizer's own
+  answer send nothing. These notes are capped at 20 an hour per poll and 30 a
+  day per address; the last one before a cap says they are pausing;
+- to participants who gave an address, a confirmation with a "change your
+  answer" link. Nothing else is ever sent to a participant.
 
 ## Environment variables
 

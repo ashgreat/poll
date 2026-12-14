@@ -7,7 +7,7 @@ export function emailEnabled(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)
 }
 
-type Message = { to: string; subject: string; heading: string; lines: string[]; list?: string[]; action?: { label: string; url: string }; footer?: string }
+export type Message = { to: string; subject: string; heading: string; lines: string[]; list?: string[]; closing?: string[]; action?: { label: string; url: string }; footer?: string }
 
 function escapeHtml(value: string): string {
   return value
@@ -26,6 +26,7 @@ function headerSafe(value: string): string {
 function renderText(message: Message): string {
   const parts = [message.heading, '', ...message.lines]
   if (message.list?.length) parts.push('', ...message.list.map((item) => `  • ${item}`))
+  if (message.closing?.length) parts.push('', ...message.closing)
   if (message.action) parts.push('', `${message.action.label}: ${message.action.url}`)
   parts.push('', '—', message.footer ?? `Sent by ${SITE_NAME}. You are receiving this because your address was entered on a poll.`)
   return parts.join('\n')
@@ -41,6 +42,9 @@ function renderHtml(message: Message): string {
         .map((item) => `<li>${escapeHtml(item)}</li>`)
         .join('')}</ul>`
     : ''
+  const closing = (message.closing ?? [])
+    .map((line) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${ink}">${escapeHtml(line)}</p>`)
+    .join('')
   const action = message.action
     ? `<p style="margin:20px 0 8px"><a href="${escapeHtml(message.action.url)}" style="display:inline-block;background:#c8281f;color:#ffffff;text-decoration:none;font-size:16px;padding:12px 24px;border-radius:999px">${escapeHtml(message.action.label)}</a></p>
        <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#7a5a55;word-break:break-all">${escapeHtml(message.action.url)}</p>`
@@ -51,7 +55,7 @@ function renderHtml(message: Message): string {
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#fdf6e3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px">
 <h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;color:#c8281f">${escapeHtml(message.heading)}</h1>
-${paragraphs}${list}${action}
+${paragraphs}${list}${closing}${action}
 <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #f0e4c8;font-size:13px;line-height:1.5;color:#7a5a55">${footer}</p>
 </div></body></html>`
 }

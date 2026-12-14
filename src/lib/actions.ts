@@ -6,6 +6,7 @@ import { after } from 'next/server'
 import { getAuth, signInMethods } from './auth'
 import { query } from './db'
 import { emailEnabled, sendEmail } from './email'
+import { describeSlot, newAnswerNotice } from './notices'
 import { hashToken } from './ids'
 import {
   createPoll,
@@ -22,10 +23,10 @@ import {
   type Poll,
   type PollOwner,
 } from './polls'
-import { clientFingerprint, withinRateLimit } from './rate-limit'
+import { clientFingerprint, countHit, withinRateLimit } from './rate-limit'
 import { getViewer, ownsPoll, safeNextPath } from './session'
 import { SITE_NAME, pollUrl, siteUrl } from './site'
-import { dateKeyOf, formatDayLong, formatRange, isValidTimeZone, timeZoneLabel } from './time'
+import { isValidTimeZone, timeZoneLabel } from './time'
 import {
   createPollSchema,
   emailSchema,
@@ -59,12 +60,6 @@ function failure(error: unknown): { ok: false; message: string } {
   return { ok: false, message: 'Something went wrong on our side. Please try again.' }
 }
 
-/** A slot written out for an email, in the reader's own time zone. */
-function describeSlot(slot: { startsAt: string; endsAt: string }, timeZone: string): string {
-  const day = formatDayLong(dateKeyOf(slot.startsAt, timeZone))
-  return `${day}, ${formatRange(slot.startsAt, slot.endsAt, timeZone, false)}`
-}
-
 /** Emails are capped per sender and per recipient so the site cannot be used to pester anyone. */
 async function mayEmail(recipient: string, fingerprint: string): Promise<boolean> {
   if (!emailEnabled()) return false
@@ -74,6 +69,31 @@ async function mayEmail(recipient: string, fingerprint: string): Promise<boolean
     withinRateLimit(`mail-to:${hashToken(recipient.toLowerCase()).slice(0, 32)}`, 8, 86400),
   ])
   return bySender && byRecipient
+}
+
+const NOTICES_PER_POLL_PER_HOUR = 20
+const NOTICES_PER_ORGANIZER_PER_DAY = 30
+
+/**
+ * Whether the organizer may be emailed about one more answer. Anyone with the
+ * link can answer, and the organizer's address was typed in, not proven, so
+ * these are capped three ways: per sender, per poll and per address.
+ */
+async function organizerNoticeAllowance(
+  pollId: string,
+  ownerEmail: string,
+  fingerprint: string,
+): Promise<{ allowed: boolean; pausing: boolean }> {
+  if (!(await withinRateLimit(`notice-from:${fingerprint}`, 6, 3600))) return { allowed: false, pausing: false }
+  const [thisHour, today] = await Promise.all([
+    countHit(`notice-poll:${pollId}`, 3600),
+    countHit(`notice-to:${hashToken(ownerEmail.toLowerCase()).slice(0, 32)}`, 86400),
+  ])
+  return {
+    allowed: thisHour <= NOTICES_PER_POLL_PER_HOUR && today <= NOTICES_PER_ORGANIZER_PER_DAY,
+    // The last one before a cap says so, instead of the emails just stopping.
+    pausing: thisHour === NOTICES_PER_POLL_PER_HOUR || today === NOTICES_PER_ORGANIZER_PER_DAY,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -259,35 +279,65 @@ export async function submitVoteAction(
       maxAge: 60 * 60 * 24 * 365,
     })
 
-    // A change is confirmed to the address on file, so the last email in
-    // someone's inbox always matches what the poll shows for them.
-    const to = emailEnabled() ? storedEmail : null
     let emailed = false
-    if (to && (await mayEmail(to, fingerprint))) {
+    if (emailEnabled()) {
       const poll = await getPoll(pollId)
       if (poll) {
-        emailed = true
-        const timeZone = data.timezone && isValidTimeZone(data.timezone) ? data.timezone : poll.timezone
         const picked = poll.slots.filter((slot) => data.slotIds.includes(slot.id))
-        after(() =>
-          sendEmail({
-            to,
-            subject: `Your answer: ${poll.title}`,
-            heading: created ? 'Your answer is saved' : 'Your answer is updated',
-            lines: [
-              `Thanks, ${data.name}. Here is what you told ${poll.ownerName} for "${poll.title}".`,
-              picked.length
-                ? `Times that work for you (${timeZoneLabel(timeZone, picked[0].startsAt)}):`
-                : 'You said that none of the times work for you.',
-            ],
-            list: picked.map((slot) => describeSlot(slot, timeZone)),
-            action: {
-              label: 'Change your answer',
-              url: `${siteUrl()}/p/${pollId}/r/${formatResponseKey(key)}`,
-            },
-            footer: `Sent by ${SITE_NAME} because this address was entered on a poll. If that was not you, you can ignore this email.`,
-          }),
-        )
+
+        // A change is confirmed to the address on file, so the last email in
+        // someone's inbox always matches what the poll shows for them.
+        const to = storedEmail
+        if (to && (await mayEmail(to, fingerprint))) {
+          emailed = true
+          const timeZone = data.timezone && isValidTimeZone(data.timezone) ? data.timezone : poll.timezone
+          after(() =>
+            sendEmail({
+              to,
+              subject: `Your answer: ${poll.title}`,
+              heading: created ? 'Your answer is saved' : 'Your answer is updated',
+              lines: [
+                `Thanks, ${data.name}. Here is what you told ${poll.ownerName} for "${poll.title}".`,
+                picked.length
+                  ? `Times that work for you (${timeZoneLabel(timeZone, picked[0].startsAt)}):`
+                  : 'You said that none of the times work for you.',
+              ],
+              list: picked.map((slot) => describeSlot(slot, timeZone)),
+              action: {
+                label: 'Change your answer',
+                url: `${siteUrl()}/p/${pollId}/r/${formatResponseKey(key)}`,
+              },
+              footer: `Sent by ${SITE_NAME} because this address was entered on a poll. If that was not you, you can ignore this email.`,
+            }),
+          )
+        }
+
+        // The organizer hears about each new answer, though not about their
+        // own and not about later changes to one.
+        const byOrganizer =
+          cookieStore.has(creatorCookieName(pollId)) ||
+          storedEmail?.toLowerCase() === poll.ownerEmail.toLowerCase() ||
+          ownsPoll(await getViewer(), poll)
+        if (created && !byOrganizer) {
+          const notice = await organizerNoticeAllowance(pollId, poll.ownerEmail, fingerprint)
+          if (notice.allowed) {
+            after(() =>
+              sendEmail(
+                newAnswerNotice({
+                  to: poll.ownerEmail,
+                  siteName: SITE_NAME,
+                  pollUrl: pollUrl(pollId),
+                  pollTitle: poll.title,
+                  timeZone: poll.timezone,
+                  answerName: data.name,
+                  picked,
+                  answerCount: poll.participants.length,
+                  pausing: notice.pausing,
+                }),
+              ),
+            )
+          }
+        }
       }
     }
 

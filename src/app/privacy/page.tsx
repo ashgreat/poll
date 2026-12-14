@@ -24,7 +24,8 @@ export default function PrivacyPage() {
           <p>
             We store the poll itself (title, description, place and times), your name and your email address. Your name
             is shown on the poll. Your email address is never shown to anyone: it is used to recognise you when you sign
-            in to change the poll and, where email is switched on, to send you the link to it.
+            in to change the poll and, where email is switched on, to send you the link to it and a note each time someone
+            new answers.
           </p>
 
           <h2 className="display display-md display-ink">If you answer a poll</h2>

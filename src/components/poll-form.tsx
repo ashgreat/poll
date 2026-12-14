@@ -39,7 +39,12 @@ export type PollFormInitial = {
 }
 
 type Props =
-  | { mode: 'create'; viewer: { email: string | null; name: string | null } | null }
+  | {
+      mode: 'create'
+      viewer: { email: string | null; name: string | null } | null
+      /** Whether the site can send email, and so will write to the organizer about new answers. */
+      emailsOrganizer: boolean
+    }
   | { mode: 'edit'; pollId: string; initial: PollFormInitial; answerCount: number }
 
 let nextRowId = 1
@@ -563,7 +568,10 @@ function PollFormFields(props: Props & { onSubmitted: () => void }) {
                 aria-describedby={`${uid}-poll-ownerEmail-note`}
               />
               <p id={`${uid}-poll-ownerEmail-note`} className="field-note" data-error={Boolean(errors.ownerEmail)}>
-                {errors.ownerEmail ?? (emailLocked ? 'From the account you are signed in with.' : 'Never shown to anyone.')}
+                {errors.ownerEmail ??
+                  `${emailLocked ? 'From the account you are signed in with.' : 'Never shown to anyone.'}${
+                    props.mode === 'create' && props.emailsOrganizer ? ' We email you when someone answers.' : ''
+                  }`}
               </p>
             </div>
           )}

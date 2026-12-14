@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { FormSkeleton } from '@/components/form-skeleton'
 import { PollForm } from '@/components/poll-form'
+import { emailEnabled } from '@/lib/email'
 import { getViewer } from '@/lib/session'
 
 export const metadata: Metadata = {
@@ -32,5 +33,11 @@ export default function NewPollPage() {
 
 async function NewPollForm() {
   const viewer = await getViewer()
-  return <PollForm mode="create" viewer={viewer ? { email: viewer.email, name: viewer.name } : null} />
+  return (
+    <PollForm
+      mode="create"
+      viewer={viewer ? { email: viewer.email, name: viewer.name } : null}
+      emailsOrganizer={emailEnabled()}
+    />
+  )
 }
