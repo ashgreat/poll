@@ -137,7 +137,8 @@ Emails sent:
 - to the organizer, a note each time someone new answers, with their name and
   the times they ticked. Changes to an existing answer and the organizer's own
   answer send nothing. These notes are capped at 20 an hour per poll and 30 a
-  day per address; the last one before a cap says they are pausing;
+  day per address; the last one before a cap says they are pausing. Answers
+  past a cap are saved as usual, just not emailed;
 - to participants who gave an address, a confirmation with a "change your
   answer" link. Nothing else is ever sent to a participant.
 
